@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TruthLens — Fake News Detector</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- OVERLAY -->
+<div id="overlay">
+  <div class="ov-ring"></div>
+  <div class="ov-lbl">Redirecting to</div>
+  <div class="ov-dest" id="ovDest"></div>
+  <div class="ov-track"><div class="ov-fill" id="ovFill"></div></div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div class="page" id="pgLogin" style="display:flex">
+  <div class="login-wrap">
+    <div class="brand">
+      <div class="brand-icon">🔍</div>
+      <h1>TruthLens</h1>
+      <p>ML-Powered Fake News Detector</p>
+    </div>
+    <div class="role-tabs">
+      <button class="role-tab active" id="tabUser"  onclick="setRole('user')">User Login</button>
+      <button class="role-tab"        id="tabAdmin" onclick="setRole('admin')">Admin Login</button>
+    </div>
+    <div class="card" id="loginCard">
+      <div class="fld">
+        <label>Username</label>
+        <input type="text" id="inUser" placeholder="Enter any username" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="fld">
+        <label>Password</label>
+        <input type="password" id="inPass" placeholder="Min. 6 characters" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="err-box" id="loginErr">❌ Login failed. Username required and password must be at least 6 characters.</div>
+      <button class="btn-signin" id="btnSignin" onclick="doLogin()">
+        <span id="signinTxt">Sign In →</span>
+        <div class="mini-spin" id="signinSpin"></div>
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ USER PAGE ══ -->
+<div class="page" id="pgUser">
+  <nav class="topnav">
+    <span class="nav-logo">🔍 TruthLens</span>
+    <div class="nav-right">
+      <span class="rbadge rbadge-user">User</span>
+      <span class="nav-uname" id="navUname"></span>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </nav>
+  <div class="pg-body">
+    <div class="pg-head">
+      <h2>Detect Fake News</h2>
+      <p>Paste any news article, headline or claim — our ML engine will analyze it instantly.</p>
+    </div>
+    <div class="detect-card">
+      <label>News Article / Headline / Claim</label>
+      <textarea class="news-ta" id="newsText" placeholder="Paste any news text here to check if it is Real or Fake…" oninput="onInp('newsText','charLbl')"></textarea>
+      <div class="detect-actions">
+        <span class="char-lbl" id="charLbl">0 characters</span>
+        <button class="btn-clr" onclick="clearUser()">Clear</button>
+        <button class="btn-detect" id="btnDetect" onclick="runDetect()">
+          <div class="mini-spin" id="detectSpin"></div>
+          <span id="detectTxt">Detect Now</span>
+        </button>
+      </div>
+      <div class="inp-err" id="inputErr"></div>
+    </div>
+    <div class="aloader" id="userLoader">
+      <div class="loader-ring"></div>
+      <div class="loader-steps">
+        <div class="lstep">⬡ Tokenizing and scanning text…</div>
+        <div class="lstep">⬡ Applying ML classification rules…</div>
+        <div class="lstep">⬡ Computing credibility score…</div>
+      </div>
+    </div>
+    <div class="result-card" id="userResult">
+      <div class="vbanner" id="uBanner">
+        <div class="v-icon" id="uIcon"></div>
+        <div class="v-info">
+          <div class="v-word" id="uWord"></div>
+          <div class="v-sub"  id="uSub"></div>
+        </div>
+        <div class="conf-wrap">
+          <div class="conf-lbl"><span>Confidence</span><span id="uPct"></span></div>
+          <div class="conf-track"><div class="conf-fill" id="uFill"></div></div>
+        </div>
+      </div>
+      <div class="metrics" id="uMetrics"></div>
+      <div class="signals" id="uSignals"></div>
+      <div class="breakdown" id="uBreakdown"></div>
+      <div class="analysis">
+        <div class="a-title">Analysis</div>
+        <div class="a-text" id="uAnalysis"></div>
+      </div>
+    </div>
+    <div id="histWrap" style="display:none">
+      <div class="h-title">Recent Checks</div>
+      <div class="h-list" id="histList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN PAGE ══ -->
+<div class="page" id="pgAdmin">
+  <nav class="topnav">
+    <span class="nav-logo">🔍 TruthLens</span>
+    <div class="nav-right">
+      <span class="rbadge rbadge-admin">Admin</span>
+      <span class="nav-uname">admin</span>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </nav>
+  <div class="admin-body">
+    <div class="pg-head">
+      <h2>Admin Dashboard</h2>
+      <p>Monitor all detection submissions and statistics in real-time.</p>
+    </div>
+    <div class="stats-row">
+      <div class="sbox"><div class="sl">Total Analyses</div><div class="sv" id="aTotal">0</div><div class="ss">all submissions</div></div>
+      <div class="sbox"><div class="sl">Fake Detected</div><div class="sv" id="aFake" style="color:var(--red)">0</div><div class="ss" id="aFakePct">—</div></div>
+      <div class="sbox"><div class="sl">Real Verified</div><div class="sv" id="aReal" style="color:var(--accent)">0</div><div class="ss" id="aRealPct">—</div></div>
+      <div class="sbox"><div class="sl">Uncertain</div><div class="sv" id="aUnc" style="color:var(--yellow)">0</div><div class="ss" id="aUncPct">—</div></div>
+    </div>
+    <div class="admin-analyze">
+      <div class="panel-hd">🔬 Analyze News</div>
+      <textarea class="news-ta" id="adminText" style="min-height:90px" placeholder="Paste news to analyze…" oninput="onInp('adminText','adminCharLbl')"></textarea>
+      <div class="detect-actions">
+        <span class="char-lbl" id="adminCharLbl">0 characters</span>
+        <button class="btn-detect" id="btnAdminDetect" onclick="runAdminDetect()">
+          <div class="mini-spin" id="adminSpin"></div>
+          <span id="adminTxt">Detect Now</span>
+        </button>
+      </div>
+      <div class="inp-err" id="adminErr"></div>
+      <div class="aloader" id="adminLoader" style="margin-top:1rem">
+        <div class="loader-ring"></div>
+        <div class="loader-steps">
+          <div class="lstep">⬡ Tokenizing and scanning text…</div>
+          <div class="lstep">⬡ Applying ML classification rules…</div>
+          <div class="lstep">⬡ Computing credibility score…</div>
+        </div>
+      </div>
+      <div class="result-card" id="adminResult" style="margin-top:1rem;margin-bottom:0">
+        <div class="vbanner" id="aBanner">
+          <div class="v-icon" id="aIcon"></div>
+          <div class="v-info"><div class="v-word" id="aWord"></div><div class="v-sub" id="aSub"></div></div>
+          <div class="conf-wrap">
+            <div class="conf-lbl"><span>Confidence</span><span id="aPct"></span></div>
+            <div class="conf-track"><div class="conf-fill" id="aFill"></div></div>
+          </div>
+        </div>
+        <div class="metrics" id="aMetrics"></div>
+        <div class="signals" id="aSignals"></div>
+        <div class="breakdown" id="aBreakdown"></div>
+        <div class="analysis"><div class="a-title">Analysis</div><div class="a-text" id="aAnalysis"></div></div>
+      </div>
+    </div>
+    <div class="agrid">
+      <div class="panel">
+        <div class="panel-hd">📊 Distribution</div>
+        <div class="donut-wrap">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#1a1a24" stroke-width="18"/>
+            <circle id="dFake" cx="55" cy="55" r="40" fill="none" stroke="var(--red)"    stroke-width="18" stroke-dasharray="0 251.33" transform="rotate(-90 55 55)" style="transition:stroke-dasharray .9s ease"/>
+            <circle id="dUnc"  cx="55" cy="55" r="40" fill="none" stroke="var(--yellow)" stroke-width="18" stroke-dasharray="0 251.33" transform="rotate(-90 55 55)" style="transition:stroke-dasharray .9s ease"/>
+            <circle id="dReal" cx="55" cy="55" r="40" fill="none" stroke="var(--accent)" stroke-width="18" stroke-dasharray="0 251.33" transform="rotate(-90 55 55)" style="transition:stroke-dasharray .9s ease"/>
+          </svg>
+          <div class="d-legend">
+            <div class="d-row"><div class="d-dot" style="background:var(--red)"></div>   <span class="d-lbl">Fake</span>     <span class="d-pct" id="dFPct">0%</span></div>
+            <div class="d-row"><div class="d-dot" style="background:var(--accent)"></div><span class="d-lbl">Real</span>     <span class="d-pct" id="dRPct">0%</span></div>
+            <div class="d-row"><div class="d-dot" style="background:var(--yellow)"></div><span class="d-lbl">Uncertain</span><span class="d-pct" id="dUPct">0%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">📡 Live Activity</div>
+        <div id="actFeed"><p style="color:var(--muted);font-size:.84rem;opacity:.4">No analyses yet.</p></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd">📋 All Submissions</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>User</th><th>Text</th><th>Verdict</th><th>Confidence</th><th>Time</th></tr></thead>
+          <tbody id="tblBody"><tr><td colspan="6" style="text-align:center;padding:2rem;opacity:.32">No submissions yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
